@@ -1,0 +1,11 @@
+header .brand { padding: 0; background: transparent; color: var(--ink); border: 0; }
+header nav { display: flex; align-items: center; gap: clamp(10px, 2vw, 28px); }
+.nav-link { padding: 8px 12px; font-size: 14px; }
+.login-panel { min-width: 0; margin: 0; display: grid; padding: clamp(20px, 4vw, 54px); border: 2px solid var(--ink); background: var(--lime); }
+.login-panel legend { padding: 6px 12px; background: var(--ink); color: var(--paper); font: bold 16px var(--mono); }
+.login-panel label { font: bold 14px var(--mono); margin-bottom: 8px; }
+.login-panel input { width: 100%; border: 2px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); font: inherit; padding: 14px; margin-bottom: 24px; }
+.login-panel button { display: flex; justify-content: space-between; border: none; background: var(--ink); color: var(--paper); padding: 16px; font: bold 16px Arial, sans-serif; }
+.login-panel :disabled { cursor: not-allowed; }
+.login-panel [role=alert] { margin-top: 16px; font: bold 14px/1.4 var(--mono); }
+.login-panel [role=alert]:empty { display: none; }
