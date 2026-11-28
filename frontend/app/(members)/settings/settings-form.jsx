@@ -11,8 +11,8 @@ export default function SettingsForm({ name, email }) {
       <fieldset disabled={pending}>
         <legend>Profile</legend>
         <label htmlFor="settings-name">Full name</label>
-        <input id="settings-name" name="name" autoComplete="name" defaultValue={state.name} required />
-        <label htmlFor="settings-email">Email address</label>
+        <input disabled id="settings-name" name="name" autoComplete="name" defaultValue={state.name} required />
+        <label disabled htmlFor="settings-email">Email address</label>
         <input id="settings-email" name="email" type="email" autoComplete="username" defaultValue={state.email} required />
       </fieldset>
       <fieldset disabled={pending}>
