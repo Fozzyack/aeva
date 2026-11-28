@@ -1,6 +1,6 @@
 <div align="center">
 
-# AEVO
+# AEVA
 
 **A small members-voting app — Go API, Next.js frontend, PostgreSQL.**
 
