@@ -30,3 +30,7 @@ Database (from repo root): `docker compose up -d --wait db`.
 - Go layers: SQL in `internal/store`, HTTP handlers in `internal/api`, wiring in `internal/router`, models in `internal/models`. No ORM — hand-written SQL. Unit tests use `go-sqlmock`.
 - Auth flows browser → `frontend/app/api/login/route.js` → Go; Go sets an HTTP-only session cookie that Next relays.
 - Never commit `.env` files, `node_modules/`, or `.next/`.
+
+# When Making Changes
+
+When making changes to anything (code, documentation etc) make sure to commit changes.
