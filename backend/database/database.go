@@ -13,7 +13,6 @@ import (
 	"github.com/pressly/goose/v3"
 )
 
-// Open returns a PostgreSQL pool using DATABASE_URL or standard PG* variables.
 func Open() (*sql.DB, error) {
 	db, err := sql.Open("pgx", os.Getenv("DATABASE_URL"))
 	if err != nil {
@@ -30,7 +29,6 @@ func Open() (*sql.DB, error) {
 	return db, nil
 }
 
-// MigrateFS applies pending migrations without closing the caller's pool.
 func MigrateFS(db *sql.DB, migrationFS fs.FS) (*sql.DB, error) {
 	if db == nil {
 		return nil, fmt.Errorf("migrate database: database is nil")
@@ -50,7 +48,6 @@ func MigrateFS(db *sql.DB, migrationFS fs.FS) (*sql.DB, error) {
 	return db, nil
 }
 
-// Migrate applies the embedded SQL migrations.
 func Migrate(db *sql.DB) (*sql.DB, error) {
 	return MigrateFS(db, migrations.FS)
 }
