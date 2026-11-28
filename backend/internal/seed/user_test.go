@@ -30,16 +30,16 @@ func TestSeedUser(t *testing.T) {
 	const name = "Test Member"
 	const email = "member@example.com"
 	const password = "test password"
-	const insert = `INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, name, email, password_hash, created_at`
+	const insert = `INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, name, email, role, password_hash, created_at`
 	mock.ExpectQuery(insert).WithArgs(name, email, passwordHashFor(password)).WillReturnRows(
-		sqlmock.NewRows([]string{"id", "name", "email", "password_hash", "created_at"}).AddRow("08a5037e-a1d3-4f65-b5be-f9478e2b9ca2", name, email, "returned-hash", time.Now()),
+		sqlmock.NewRows([]string{"id", "name", "email", "role", "password_hash", "created_at"}).AddRow("08a5037e-a1d3-4f65-b5be-f9478e2b9ca2", name, email, "member", "returned-hash", time.Now()),
 	)
 	users := store.NewUserStore(db)
 	user, err := SeedUser(t.Context(), users, " "+name+" ", " "+email+" ", password)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if user == nil || user.ID != "08a5037e-a1d3-4f65-b5be-f9478e2b9ca2" || user.Name != name || user.Email != email {
+	if user == nil || user.ID != "08a5037e-a1d3-4f65-b5be-f9478e2b9ca2" || user.Name != name || user.Email != email || user.Role != "member" {
 		t.Fatal("expected the user returned by the database")
 	}
 

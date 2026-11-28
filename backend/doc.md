@@ -94,6 +94,10 @@ The matching `models.User` and `models.Session` types live in
 JSON serialization. The session store accepts only a caller-provided token hash
 and filters expired sessions on lookup. Expired rows are not automatically deleted.
 
+Each user has one role, backed by the `roles` table. Existing and new users
+start as `member`. User JSON includes `role`, but account creation and profile
+updates do not accept it. Roles do not currently grant or restrict access.
+
 ### Login API
 
 `POST /api/login` accepts `Content-Type: application/json` and a body such as

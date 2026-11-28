@@ -40,7 +40,7 @@ func TestIntegrationSeedLoginAndCheckSession(t *testing.T) {
 		t.Fatalf("expected 401 without a session cookie, got %d", bad.Code)
 	}
 
-	// The new name column is returned, but is not a login credential.
+	// The profile includes name and role, but neither is a login credential.
 	w := login(`{"email":"MEMBER@example.com","password":"password123"}`)
 	if w.Code != http.StatusOK {
 		t.Fatalf("login returned %d", w.Code)
@@ -49,7 +49,7 @@ func TestIntegrationSeedLoginAndCheckSession(t *testing.T) {
 	if err := json.NewDecoder(w.Body).Decode(&got); err != nil {
 		t.Fatal(err)
 	}
-	if got.ID != user.ID || got.Name != "Test Member" || got.Email != user.Email {
+	if got.ID != user.ID || got.Name != "Test Member" || got.Email != user.Email || got.Role != "member" {
 		t.Fatal("login did not return the seeded member")
 	}
 	cookies := w.Result().Cookies()

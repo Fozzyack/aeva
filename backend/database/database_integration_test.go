@@ -4,12 +4,18 @@ package database
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
 	"testing"
 	"testing/fstest"
 	"time"
+
+	"github.com/Fozzyack/m/internal/store"
+	"github.com/Fozzyack/m/migrations"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/pressly/goose/v3"
 )
 
 // integrationDB isolates each test in a temporary schema, leaving local data intact.
@@ -62,7 +68,7 @@ func TestIntegrationOpenAndMigrate(t *testing.T) {
 		}
 	}
 
-	for _, version := range []int{4, 5, 6, 7, 8} {
+	for _, version := range []int{4, 5, 6, 7, 8, 9} {
 		var count int
 		if err := db.QueryRow(`SELECT count(*) FROM goose_db_version WHERE version_id = $1 AND is_applied`, version).Scan(&count); err != nil {
 			t.Fatal(err)
@@ -131,6 +137,73 @@ func TestIntegrationLoginTables(t *testing.T) {
 	}
 	if count != 0 {
 		t.Fatal("deleting a user did not cascade to their sessions")
+	}
+}
+
+func TestIntegrationUserRoles(t *testing.T) {
+	db := integrationDB(t)
+	ctx := t.Context()
+	provider, err := goose.NewProvider(goose.DialectPostgres, db, migrations.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := provider.UpTo(ctx, 8); err != nil {
+		t.Fatal(err)
+	}
+
+	var existingID string
+	if err := db.QueryRow(`INSERT INTO users (name, email, password_hash)
+		VALUES ('Existing Member', 'existing@example.com', 'test-hash') RETURNING id`).Scan(&existingID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := provider.Up(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	users := store.NewUserStore(db)
+	existing, err := users.GetUserByID(ctx, existingID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if existing.Role != "member" {
+		t.Fatalf("existing user role = %q; want member", existing.Role)
+	}
+	created, err := users.CreateUser(ctx, "New Member", "new@example.com", "test-hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if created.Role != "member" {
+		t.Fatalf("new user role = %q; want member", created.Role)
+	}
+
+	_, err = db.Exec(`UPDATE users SET role = 'unknown' WHERE id = $1`, created.ID)
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr.Code != "23503" {
+		t.Fatalf("assigning an unknown role should violate the foreign key, got %v", err)
+	}
+	if _, err := db.Exec(`INSERT INTO roles (name) VALUES ('organizer')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`UPDATE users SET role = 'organizer' WHERE id = $1`, created.ID); err != nil {
+		t.Fatal(err)
+	}
+	updated, err := users.UpdateUser(ctx, created.ID, "Updated Member", created.Email, "new-test-hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.Role != "organizer" {
+		t.Fatalf("profile update returned role %q; want organizer", updated.Role)
+	}
+
+	if _, err := provider.Down(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var name string
+	if err := db.QueryRow(`SELECT name FROM users WHERE id = $1`, created.ID).Scan(&name); err != nil {
+		t.Fatalf("rolling back roles should preserve users: %v", err)
+	}
+	if _, err := provider.Up(ctx); err != nil {
+		t.Fatalf("reapplying roles after rollback: %v", err)
 	}
 }
 

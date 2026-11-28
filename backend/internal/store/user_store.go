@@ -24,32 +24,32 @@ func (s *PostgresStore) CreateUser(ctx context.Context, name, email, passwordHas
 	row := s.db.QueryRowContext(ctx, `
 		INSERT INTO users (name, email, password_hash)
 		VALUES ($1, $2, $3)
-		RETURNING id, name, email, password_hash, created_at`, strings.TrimSpace(name), strings.TrimSpace(email), passwordHash)
+		RETURNING id, name, email, role, password_hash, created_at`, strings.TrimSpace(name), strings.TrimSpace(email), passwordHash)
 	return scanUser(row, "create user")
 }
 
 func (s *PostgresStore) UpdateUser(ctx context.Context, id string, name, email, passwordHash string) (*models.User, error) {
 	row := s.db.QueryRowContext(ctx, `
 		UPDATE users SET name = $1, email = $2, password_hash = $3 WHERE id = $4
-		RETURNING id, name, email, password_hash, created_at`, strings.TrimSpace(name), strings.TrimSpace(email), passwordHash, id)
+		RETURNING id, name, email, role, password_hash, created_at`, strings.TrimSpace(name), strings.TrimSpace(email), passwordHash, id)
 	return scanUser(row, "update user")
 }
 
 func (s *PostgresStore) GetUserByID(ctx context.Context, id string) (*models.User, error) {
 	row := s.db.QueryRowContext(ctx, `
-		SELECT id, name, email, password_hash, created_at FROM users WHERE id = $1`, id)
+		SELECT id, name, email, role, password_hash, created_at FROM users WHERE id = $1`, id)
 	return scanUser(row, "get user by ID")
 }
 
 func (s *PostgresStore) GetUserByEmail(ctx context.Context, email string) (*models.User, error) {
 	row := s.db.QueryRowContext(ctx, `
-		SELECT id, name, email, password_hash, created_at FROM users WHERE lower(email) = lower($1)`, strings.TrimSpace(email))
+		SELECT id, name, email, role, password_hash, created_at FROM users WHERE lower(email) = lower($1)`, strings.TrimSpace(email))
 	return scanUser(row, "get user by email")
 }
 
 func scanUser(row *sql.Row, operation string) (*models.User, error) {
 	var user models.User
-	if err := row.Scan(&user.ID, &user.Name, &user.Email, &user.PasswordHash, &user.CreatedAt); err != nil {
+	if err := row.Scan(&user.ID, &user.Name, &user.Email, &user.Role, &user.PasswordHash, &user.CreatedAt); err != nil {
 		return nil, fmt.Errorf("%s: %w", operation, err)
 	}
 	return &user, nil

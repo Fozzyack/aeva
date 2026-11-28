@@ -18,12 +18,12 @@ func TestUserStore(t *testing.T) {
 	defer db.Close()
 
 	store := NewUserStore(db)
-	want := models.User{ID: "08a5037e-a1d3-4f65-b5be-f9478e2b9ca2", Name: "Test Member", Email: "Member@example.com", PasswordHash: "test-hash", CreatedAt: time.Unix(100, 0).UTC()}
+	want := models.User{ID: "08a5037e-a1d3-4f65-b5be-f9478e2b9ca2", Name: "Test Member", Email: "Member@example.com", Role: "member", PasswordHash: "test-hash", CreatedAt: time.Unix(100, 0).UTC()}
 	rows := func() *sqlmock.Rows {
-		return sqlmock.NewRows([]string{"id", "name", "email", "password_hash", "created_at"})
+		return sqlmock.NewRows([]string{"id", "name", "email", "role", "password_hash", "created_at"})
 	}
 	userRow := func() *sqlmock.Rows {
-		return rows().AddRow(want.ID, want.Name, want.Email, want.PasswordHash, want.CreatedAt)
+		return rows().AddRow(want.ID, want.Name, want.Email, want.Role, want.PasswordHash, want.CreatedAt)
 	}
 	check := func(got *models.User, err error) {
 		t.Helper()
@@ -35,15 +35,15 @@ func TestUserStore(t *testing.T) {
 		}
 	}
 
-	const create = `INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, name, email, password_hash, created_at`
+	const create = `INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, name, email, role, password_hash, created_at`
 	mock.ExpectQuery(create).WithArgs(want.Name, want.Email, want.PasswordHash).WillReturnRows(userRow())
 	check(store.CreateUser(t.Context(), " "+want.Name+" ", " "+want.Email+" ", want.PasswordHash))
 
-	const byID = `SELECT id, name, email, password_hash, created_at FROM users WHERE id = $1`
+	const byID = `SELECT id, name, email, role, password_hash, created_at FROM users WHERE id = $1`
 	mock.ExpectQuery(byID).WithArgs(want.ID).WillReturnRows(userRow())
 	check(store.GetUserByID(t.Context(), want.ID))
 
-	const byEmail = `SELECT id, name, email, password_hash, created_at FROM users WHERE lower(email) = lower($1)`
+	const byEmail = `SELECT id, name, email, role, password_hash, created_at FROM users WHERE lower(email) = lower($1)`
 	mock.ExpectQuery(byEmail).WithArgs("member@example.com").WillReturnRows(userRow())
 	check(store.GetUserByEmail(t.Context(), " member@example.com "))
 
@@ -58,8 +58,9 @@ func TestUserStore(t *testing.T) {
 		t.Fatalf("expected no user and original database error, got error %v", err)
 	}
 
-	const update = `UPDATE users SET name = $1, email = $2, password_hash = $3 WHERE id = $4 RETURNING id, name, email, password_hash, created_at`
+	const update = `UPDATE users SET name = $1, email = $2, password_hash = $3 WHERE id = $4 RETURNING id, name, email, role, password_hash, created_at`
 	want.Name, want.Email, want.PasswordHash = "Updated Member", "updated@example.com", "updated-hash"
+	want.Role = "organizer"
 	mock.ExpectQuery(update).WithArgs(want.Name, want.Email, want.PasswordHash, want.ID).WillReturnRows(userRow())
 	check(store.UpdateUser(t.Context(), want.ID, " "+want.Name+" ", " "+want.Email+" ", want.PasswordHash))
 

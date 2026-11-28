@@ -97,6 +97,7 @@ func TestMigrateEmbedded(t *testing.T) {
 		{"CREATE TABLE elections", "CREATE INDEX elections_branch_id_idx"},
 		{"CREATE TABLE election_positions"},
 		{"CREATE TABLE candidacies"},
+		{"CREATE TABLE roles", "INSERT INTO roles", "ALTER TABLE users ADD COLUMN role", "CREATE INDEX users_role_idx"},
 	} {
 		mock.ExpectBegin()
 		for _, stmt := range statements {
@@ -105,14 +106,14 @@ func TestMigrateEmbedded(t *testing.T) {
 		mock.ExpectExec("INSERT INTO goose_db_version").WithArgs(int64(6+i), true).WillReturnResult(sqlmock.NewResult(0, 1))
 		mock.ExpectCommit()
 	}
-	mock.ExpectQuery("SELECT max\\(version_id\\)").WillReturnRows(sqlmock.NewRows([]string{"max"}).AddRow(8))
+	mock.ExpectQuery("SELECT max\\(version_id\\)").WillReturnRows(sqlmock.NewRows([]string{"max"}).AddRow(9))
 
 	got, err := Migrate(db)
 	if err != nil || got != db {
 		t.Fatalf("Migrate() = %v, %v; want original database and no error", got, err)
 	}
 
-	expectVersionTable(mock, true, 4, 5, 6, 7, 8)
+	expectVersionTable(mock, true, 4, 5, 6, 7, 8, 9)
 	if _, err := Migrate(db); err != nil {
 		t.Fatal(err)
 	}
