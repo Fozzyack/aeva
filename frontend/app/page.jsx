@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { hasSession } from '../lib/session';
 
 export const metadata = {
   title: 'AEVO — Member elections',
@@ -35,7 +36,8 @@ function BallotIllustration() {
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  const signedIn = await hasSession();
   return (
     <main>
       <section aria-labelledby="title">
@@ -43,7 +45,9 @@ export default function Home() {
           <p className="eyebrow">[ 01 ] &nbsp; MEMBER ELECTIONS</p>
           <h1 id="title">Members<br />decide<span>.</span></h1>
           <p className="intro">Who represents you at AEVO? Vote for your president and the other members of your committee.</p>
-          <Link href="/login">Member login <span aria-hidden="true">↗</span></Link>
+          <Link href={signedIn ? '/dashboard' : '/login'}>
+            {signedIn ? 'Member dashboard' : 'Member login'} <span aria-hidden="true">↗</span>
+          </Link>
         </div>
         <BallotIllustration />
       </section>

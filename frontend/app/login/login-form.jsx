@@ -1,10 +1,8 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 export default function LoginForm() {
-  const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
 
@@ -31,7 +29,8 @@ export default function LoginForm() {
       }
 
       form.reset();
-      router.replace('/dashboard');
+      // Reload the shared layout with the newly set session cookie.
+      window.location.replace('/dashboard');
     } catch {
       setError('Unable to log in. Please try again.');
       setPending(false);

@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getBackendURL } from './backend';
@@ -19,8 +20,14 @@ export async function fetchWithSession(path, { method = 'GET', body } = {}) {
   });
 }
 
+const sessionStatus = cache(async () => (await fetchWithSession('/api/session')).status);
+
+export async function hasSession() {
+  return (await sessionStatus().catch(() => null)) === 204;
+}
+
 export async function requireSession() {
-  const response = await fetchWithSession('/api/session');
-  if (response.status === 401) redirect('/login');
-  if (response.status !== 204) throw new Error('Unable to verify member session');
+  const status = await sessionStatus();
+  if (status === 401) redirect('/login');
+  if (status !== 204) throw new Error('Unable to verify member session');
 }
