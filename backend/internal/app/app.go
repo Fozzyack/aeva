@@ -15,9 +15,10 @@ type Application struct {
 	DB     *sql.DB
 	Logger *zerolog.Logger
 
-	UserStore    store.UserStore
-	SessionStore store.SessionStore
-	BranchStore  store.BranchStore
+	UserStore     store.UserStore
+	SessionStore  store.SessionStore
+	BranchStore   store.BranchStore
+	ElectionStore store.ElectionStore
 
 	AuthHandler   *api.AuthHandler
 	ServerHandler *api.ServerHandler
@@ -40,6 +41,7 @@ func NewApplication() (*Application, error) {
 	userStore := store.NewUserStore(pgDB)
 	sessionStore := store.NewSessionStore(pgDB)
 	branchStore := store.NewBranchStore(pgDB)
+	electionStore := store.NewElectionStore(pgDB)
 
 	serverHandler := api.NewServerHandler()
 	authHandler := api.NewAuthHandler(userStore, sessionStore)
@@ -50,6 +52,7 @@ func NewApplication() (*Application, error) {
 		UserStore:     userStore,
 		SessionStore:  sessionStore,
 		BranchStore:   branchStore,
+		ElectionStore: electionStore,
 		ServerHandler: serverHandler,
 		AuthHandler:   authHandler,
 	}
