@@ -43,20 +43,21 @@ func NewApplication() (*Application, error) {
 	sessionStore := store.NewSessionStore(pgDB)
 	branchStore := store.NewBranchStore(pgDB)
 	electionStore := store.NewElectionStore(pgDB)
-	candidacyStore := store.CandidacyStore(pgDB)
+	candidacyStore := store.NewCandidacyStore(pgDB)
 
 	serverHandler := api.NewServerHandler()
 	authHandler := api.NewAuthHandler(userStore, sessionStore)
 
 	app := &Application{
-		DB:            pgDB,
-		Logger:        &logger,
-		UserStore:     userStore,
-		SessionStore:  sessionStore,
-		BranchStore:   branchStore,
-		ElectionStore: electionStore,
-		ServerHandler: serverHandler,
-		AuthHandler:   authHandler,
+		DB:             pgDB,
+		Logger:         &logger,
+		UserStore:      userStore,
+		SessionStore:   sessionStore,
+		BranchStore:    branchStore,
+		ElectionStore:  electionStore,
+		CandidacyStore: candidacyStore,
+		ServerHandler:  serverHandler,
+		AuthHandler:    authHandler,
 	}
 	return app, nil
 
