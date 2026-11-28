@@ -33,4 +33,6 @@ Database (from repo root): `docker compose up -d --wait db`.
 
 # When Making Changes
 
-When making changes to anything (code, documentation etc) make sure to commit changes.
+- Keep changes scoped to the tasks.
+- If a fix needs to be made fix the root issue and **DO NOT** patch arount it.
+- When making changes to anything (code, documentation etc) make sure to commit changes.
