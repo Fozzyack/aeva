@@ -1,0 +1,9 @@
+.member-nav { width: min(91%, 1500px); margin: auto; display: flex; align-items: stretch; flex-wrap: wrap; border-bottom: 1px solid var(--ink); }
+.member-nav-label { align-self: center; margin-right: auto; padding: 12px 16px 12px 0; font: bold 12px var(--mono); letter-spacing: .07em; }
+.member-nav-links { display: flex; flex-wrap: wrap; }
+.member-nav a { min-height: 44px; padding: 10px 16px; font-size: 14px; border: 0; background: transparent; color: var(--ink); }
+.member-nav a[aria-current='page'] { background: var(--lime); box-shadow: inset 0 -3px var(--ink); }
+.member-nav a:hover { text-decoration: underline; }
+.member-nav a:focus-visible { outline-offset: -4px; }
+@media (max-width: 720px) { .member-nav { width: 90%; } }
+@media (max-width: 460px) { .member-nav-label { display: none; } .member-nav-links { flex: 1; } .member-nav a { flex: 1; justify-content: center; } }
