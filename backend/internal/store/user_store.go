@@ -11,6 +11,7 @@ import (
 
 type UserStore interface {
 	CreateUser(ctx context.Context, name, email, passwordHash string) (*models.User, error)
+	// UpdateUser leaves the existing password unchanged if passwordHash is empty.
 	UpdateUser(ctx context.Context, id string, name, email, passwordHash string) (*models.User, error)
 	GetUserByID(ctx context.Context, id string) (*models.User, error)
 	GetUserByEmail(ctx context.Context, email string) (*models.User, error)
@@ -30,7 +31,7 @@ func (s *PostgresStore) CreateUser(ctx context.Context, name, email, passwordHas
 
 func (s *PostgresStore) UpdateUser(ctx context.Context, id string, name, email, passwordHash string) (*models.User, error) {
 	row := s.db.QueryRowContext(ctx, `
-		UPDATE users SET name = $1, email = $2, password_hash = $3 WHERE id = $4
+		UPDATE users SET name = $1, email = $2, password_hash = COALESCE(NULLIF($3, ''), password_hash) WHERE id = $4
 		RETURNING id, name, email, role, password_hash, created_at`, strings.TrimSpace(name), strings.TrimSpace(email), passwordHash, id)
 	return scanUser(row, "update user")
 }

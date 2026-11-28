@@ -63,4 +63,38 @@ func TestIntegrationSeedLoginAndCheckSession(t *testing.T) {
 	if w.Code != http.StatusNoContent {
 		t.Fatalf("session lookup after login returned %d", w.Code)
 	}
+
+	profileRequest := func(method, body string, handler http.HandlerFunc) models.User {
+		t.Helper()
+		req := httptest.NewRequest(method, "/api/users/me", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.AddCookie(cookies[0])
+		w := httptest.NewRecorder()
+		middleware.RequireSession(sessions)(handler).ServeHTTP(w, req)
+		if w.Code != http.StatusOK || w.Header().Get("Cache-Control") != "no-store" {
+			t.Fatalf("%s /api/users/me returned %d, Cache-Control %q: %s", method, w.Code, w.Header().Get("Cache-Control"), w.Body)
+		}
+		var got models.User
+		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		if got.ID != user.ID || got.Role != user.Role || !got.CreatedAt.Equal(user.CreatedAt) || strings.Contains(w.Body.String(), user.PasswordHash) {
+			t.Fatal("profile must return the signed-in user with unchanged metadata and no password hash")
+		}
+		return got
+	}
+
+	if got := profileRequest(http.MethodGet, "", auth.GetCurrentUser); got.Name != user.Name || got.Email != user.Email {
+		t.Fatal("profile did not return the seeded name and email")
+	}
+	const update = `{"name":"Updated Member","email":"updated@example.com","current_password":"password123"}`
+	if got := profileRequest(http.MethodPut, update, auth.UpdateUser); got.Name != "Updated Member" || got.Email != "updated@example.com" {
+		t.Fatal("profile update did not return the new name and email")
+	}
+	if got := profileRequest(http.MethodGet, "", auth.GetCurrentUser); got.Name != "Updated Member" || got.Email != "updated@example.com" {
+		t.Fatal("profile update did not persist")
+	}
+	if w := login(`{"email":"updated@example.com","password":"password123"}`); w.Code != http.StatusOK {
+		t.Fatalf("profile-only update should preserve the password; login returned %d", w.Code)
+	}
 }

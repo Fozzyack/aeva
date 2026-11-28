@@ -7,6 +7,7 @@ const pages = [
   { href: '/dashboard', label: 'Dashboard' },
   { href: '/vote', label: 'Practice ballot' },
   { href: '/stats', label: 'Statistics' },
+  { href: '/settings', label: 'Settings' },
 ];
 
 export default function MemberNav() {

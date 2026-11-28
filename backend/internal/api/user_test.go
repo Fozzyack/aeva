@@ -97,7 +97,10 @@ func TestUpdateUser(t *testing.T) {
 		{"no cookie", valid, "", http.StatusUnauthorized, nil},
 		{"expired or unknown token", valid, "invalid-token", http.StatusUnauthorized, nil},
 		{"wrong current password", strings.Replace(valid, `"current password"`, `"wrong password"`, 1), "valid-token", http.StatusForbidden, nil},
+		{"missing current password", strings.Replace(valid, `,"current_password":"current password"`, "", 1), "valid-token", http.StatusBadRequest, nil},
+		{"short replacement password", strings.Replace(valid, `"new long password"`, `"short"`, 1), "valid-token", http.StatusBadRequest, nil},
 		{"unsupported user ID", strings.Replace(valid, `{`, `{"id":99,`, 1), "valid-token", http.StatusBadRequest, nil},
+		{"cannot assign role", strings.Replace(valid, `{`, `{"role":"organizer",`, 1), "valid-token", http.StatusBadRequest, nil},
 		{"duplicate email", valid, "valid-token", http.StatusConflict, duplicateEmailError()},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -110,21 +110,22 @@ Unknown emails and incorrect passwords both return `401` with the same message.
 Serve this route over HTTPS for browser use and configure login rate limits
 before public deployment. The Next.js login form forwards only email and password;
 `name` is required when creating a user, not when signing in. The member pages
-validate the resulting cookie with `GET /api/session`.
+use the resulting cookie to authenticate requests to the backend.
 
 ### Create and update accounts
 
 - `POST /api/users` accepts JSON with `name`, `email`, and `password`. It creates an account
   and returns `201` with the user. It does not verify the email or set a session
   cookie; use `POST /api/login` to sign in.
+- `GET /api/users/me` requires the login cookie and returns the signed-in user.
 - `PUT /api/users/me` requires the login cookie and JSON with `name`, `email`,
-  `password` (the desired password), and `current_password`. It updates the signed-in user
-  only and returns `200` with the updated user. Existing sessions are not revoked.
+  and `current_password`. Omit `password` or leave it empty to keep the existing
+  password. The endpoint updates the signed-in user only and returns `200` with
+  the updated user. Existing sessions are not revoked.
 
-Both endpoints hash passwords with bcrypt and never return the hash. New
-passwords must be at least 12 characters and no more than 72 bytes. A duplicate
-email returns `409`. Use HTTPS and rate-limit account creation before public
-deployment.
+Passwords are hashed with bcrypt and the hash is never returned. New passwords
+must be at least 12 characters and no more than 72 bytes. A duplicate email
+returns `409`. Use HTTPS and rate-limit account creation before public deployment.
 
 ## Seed a user
 

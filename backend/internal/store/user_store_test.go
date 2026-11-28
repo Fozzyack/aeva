@@ -58,7 +58,7 @@ func TestUserStore(t *testing.T) {
 		t.Fatalf("expected no user and original database error, got error %v", err)
 	}
 
-	const update = `UPDATE users SET name = $1, email = $2, password_hash = $3 WHERE id = $4 RETURNING id, name, email, role, password_hash, created_at`
+	const update = `UPDATE users SET name = $1, email = $2, password_hash = COALESCE(NULLIF($3, ''), password_hash) WHERE id = $4 RETURNING id, name, email, role, password_hash, created_at`
 	want.Name, want.Email, want.PasswordHash = "Updated Member", "updated@example.com", "updated-hash"
 	want.Role = "organizer"
 	mock.ExpectQuery(update).WithArgs(want.Name, want.Email, want.PasswordHash, want.ID).WillReturnRows(userRow())

@@ -27,7 +27,7 @@ type userProfileInput struct {
 func (h *AuthHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	var input userProfileInput
-	if !readJSON(w, r, &input) || !validateCredentials(w, &input) {
+	if !readJSON(w, r, &input) || !validateProfile(w, &input) || !validateNewPassword(w, input.Password) {
 		return
 	}
 
@@ -42,6 +42,26 @@ func (h *AuthHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	helper.SendJSONStatus(w, http.StatusCreated, user)
+}
+
+func (h *AuthHandler) GetCurrentUser(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	ctx := r.Context()
+	userID, ok := middleware.UserID(ctx)
+	if !ok {
+		helper.SendError(w, "authentication required", http.StatusUnauthorized)
+		return
+	}
+	user, err := h.userStore.GetUserByID(ctx, userID)
+	if errors.Is(err, sql.ErrNoRows) {
+		helper.SendError(w, "authentication required", http.StatusUnauthorized)
+		return
+	}
+	if err != nil {
+		helper.SendError(w, "unable to load user", http.StatusInternalServerError)
+		return
+	}
+	helper.SendJSON(w, user)
 }
 
 func (h *AuthHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
@@ -65,7 +85,7 @@ func (h *AuthHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		helper.SendError(w, "current password is required and must be at most 72 bytes", http.StatusBadRequest)
 		return
 	}
-	if !validateCredentials(w, &input.userProfileInput) {
+	if !validateProfile(w, &input.userProfileInput) || (input.Password != "" && !validateNewPassword(w, input.Password)) {
 		return
 	}
 	user, err := h.userStore.GetUserByID(ctx, userID)
@@ -82,12 +102,16 @@ func (h *AuthHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	hash, err := bcrypt.GenerateFromPassword([]byte(input.Password), bcrypt.DefaultCost)
-	if err != nil {
-		sendUserWriteError(w, err)
-		return
+	var passwordHash string
+	if input.Password != "" {
+		hash, err := bcrypt.GenerateFromPassword([]byte(input.Password), bcrypt.DefaultCost)
+		if err != nil {
+			sendUserWriteError(w, err)
+			return
+		}
+		passwordHash = string(hash)
 	}
-	updated, err := h.userStore.UpdateUser(ctx, userID, input.Name, input.Email, string(hash))
+	updated, err := h.userStore.UpdateUser(ctx, userID, input.Name, input.Email, passwordHash)
 	if errors.Is(err, sql.ErrNoRows) {
 		helper.SendError(w, "authentication required", http.StatusUnauthorized)
 		return
@@ -99,7 +123,7 @@ func (h *AuthHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	helper.SendJSON(w, updated)
 }
 
-func validateCredentials(w http.ResponseWriter, input *userProfileInput) bool {
+func validateProfile(w http.ResponseWriter, input *userProfileInput) bool {
 	input.Name = strings.TrimSpace(input.Name)
 	if input.Name == "" {
 		helper.SendError(w, "name is required", http.StatusBadRequest)
@@ -111,7 +135,11 @@ func validateCredentials(w http.ResponseWriter, input *userProfileInput) bool {
 		helper.SendError(w, "valid email is required", http.StatusBadRequest)
 		return false
 	}
-	if utf8.RuneCountInString(input.Password) < 12 || len(input.Password) > 72 {
+	return true
+}
+
+func validateNewPassword(w http.ResponseWriter, password string) bool {
+	if utf8.RuneCountInString(password) < 12 || len(password) > 72 {
 		helper.SendError(w, "password must be at least 12 characters and at most 72 bytes", http.StatusBadRequest)
 		return false
 	}

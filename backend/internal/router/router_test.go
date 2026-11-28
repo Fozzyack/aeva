@@ -20,6 +20,7 @@ func TestRoutesWithoutSession(t *testing.T) {
 		{http.MethodPost, "/api/login", http.StatusUnsupportedMediaType},
 		{http.MethodPost, "/api/users", http.StatusUnsupportedMediaType},
 		{http.MethodGet, "/api/session", http.StatusUnauthorized},
+		{http.MethodGet, "/api/users/me", http.StatusUnauthorized},
 		{http.MethodPut, "/api/users/me", http.StatusUnauthorized},
 	} {
 		w := httptest.NewRecorder()

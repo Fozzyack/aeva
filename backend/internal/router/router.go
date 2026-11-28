@@ -19,6 +19,7 @@ func SetupRouter(app *app.Application) *chi.Mux {
 	r.Group(func(r chi.Router) {
 		r.Use(auth.RequireSession(app.SessionStore))
 		r.Get("/api/session", app.AuthHandler.CheckSession)
+		r.Get("/api/users/me", app.AuthHandler.GetCurrentUser)
 		r.Put("/api/users/me", app.AuthHandler.UpdateUser)
 	})
 	r.Get("/health", app.ServerHandler.HealthCheck)
